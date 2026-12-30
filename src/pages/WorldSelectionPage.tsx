@@ -72,6 +72,8 @@ export function WorldSelectionPage() {
                 onClick={() => handleChoose(worldId)}
                 className="worble-btn-press group flex flex-col overflow-hidden rounded-[28px] border-2 border-[var(--color-border)] bg-[var(--color-paper)] text-left shadow-[var(--shadow-card)] transition-transform hover:-translate-y-1"
               >
+
+
                 <div
                   style={{ backgroundColor: meta.ambientColor }}
                   className="aspect-[16/10] w-full overflow-hidden border-b border-[var(--color-border)]"
@@ -79,10 +81,13 @@ export function WorldSelectionPage() {
                   <AssetImage
                     src={meta.thumbnail}
                     alt={`${meta.name} world preview`}
+                    objectFit="cover"
                     className="h-full w-full transition-transform duration-300 group-hover:scale-105"
                     fallback={<WorldBackdropSvg worldId={worldId} className="h-full w-full" />}
                   />
                 </div>
+
+
 
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-baseline justify-between gap-2">

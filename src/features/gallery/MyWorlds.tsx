@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, Eye, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { audioManager } from '../../services/audioManager';
 import type { SavedWorld } from '../../contracts/game';
 import { WORLD_METADATA } from '../../data/definitions';
 import { localRepository } from '../../services/localRepository';
@@ -7,6 +8,7 @@ import { WobyMascot } from '../../components/mascot/WobyMascot';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { WorldStage } from '../world/WorldStage';
 import { renderSceneToBlob, triggerBlobDownload } from '../create/exportScene';
+
 
 interface MyWorldsProps {
   ownerId: string;
@@ -79,20 +81,29 @@ export function MyWorlds({ ownerId, onEditWorld, onStartCreating }: MyWorldsProp
   };
 
   const handleOpenViewer = async (world: SavedWorld) => {
+    audioManager.markUserGesture();
+
     for (const u of Object.values(viewingDrawingUrlsRef.current)) {
       URL.revokeObjectURL(u);
     }
+
     const urls = await loadDrawingsForWorld(world);
     viewingDrawingUrlsRef.current = urls;
     setViewingDrawingUrls(urls);
     setViewingWorld(world);
+
+    void audioManager.playWorldMusic(world.worldId);
   };
 
   const handleCloseViewer = () => {
+    audioManager.stopMusic();
+
     setViewingWorld(null);
+
     for (const u of Object.values(viewingDrawingUrlsRef.current)) {
       URL.revokeObjectURL(u);
     }
+
     viewingDrawingUrlsRef.current = {};
     setViewingDrawingUrls({});
   };
@@ -121,6 +132,12 @@ export function MyWorlds({ ownerId, onEditWorld, onStartCreating }: MyWorldsProp
     setDeleteTarget(null);
     await loadWorlds();
   };
+
+  useEffect(() => {
+    return () => {
+      audioManager.stopMusic();
+    };
+  }, []);
 
   if (loading) {
     return (
