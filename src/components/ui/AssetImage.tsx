@@ -7,6 +7,7 @@ interface AssetImageProps {
   className?: string;
   style?: React.CSSProperties;
   draggable?: boolean;
+  objectFit?: 'contain' | 'cover';
   fallback: React.ReactNode;
 }
 
@@ -22,6 +23,7 @@ export function AssetImage({
   className = '',
   style,
   draggable = false,
+  objectFit = 'contain',
   fallback,
 }: AssetImageProps) {
   const initialStatus = getImageStatus(src);
@@ -66,9 +68,9 @@ export function AssetImage({
           markImageStatus(src, 'missing');
           setStatus('missing');
         }}
-        className={`h-full w-full object-contain select-none ${
-          status === 'loaded' ? 'opacity-100' : 'opacity-0 absolute inset-0 pointer-events-none'
-        }`}
+        style={{ objectFit }}
+        className={`h-full w-full select-none ${status === 'loaded' ? 'opacity-100' : 'opacity-0 absolute inset-0 pointer-events-none'
+          }`}
       />
     </div>
   );

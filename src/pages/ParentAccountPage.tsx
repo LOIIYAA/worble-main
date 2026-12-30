@@ -41,13 +41,7 @@ export function ParentAccountPage() {
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Hub</span>
         </button>
-
-        <AssetImage
-          src={BRAND_ASSETS.logo}
-          alt="Worble"
-          className="h-10 w-auto"
-          fallback={<BrandLogoSvg className="h-10 w-auto" />}
-        />
+        <BrandLogoSvg className="h-10 w-auto" />
       </header>
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-5 pb-12 pt-4 sm:px-8">

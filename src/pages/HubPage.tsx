@@ -25,12 +25,7 @@ export function HubPage() {
       {/* Header */}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
         <Link to="/" className="inline-flex h-12 shrink-0 items-center" aria-label="Worble home">
-          <AssetImage
-            src={BRAND_ASSETS.wordmark}
-            alt="Worble"
-            className="h-10 w-auto"
-            fallback={<BrandLogoSvg className="h-10 w-auto" />}
-          />
+          <BrandLogoSvg className="h-10 w-auto" />
         </Link>
 
         <div className="flex items-center gap-2">
@@ -38,11 +33,10 @@ export function HubPage() {
             type="button"
             onClick={toggleVoiceMute}
             aria-label={audioState.voiceMuted ? 'Unmute voice' : 'Mute voice'}
-            className={`worble-btn-press inline-flex h-10 min-w-[44px] items-center justify-center rounded-xl px-2.5 text-xs font-bold ${
-              audioState.voiceMuted
+            className={`worble-btn-press inline-flex h-10 min-w-[44px] items-center justify-center rounded-xl px-2.5 text-xs font-bold ${audioState.voiceMuted
                 ? 'bg-[var(--color-coral-soft)] text-[var(--color-coral-deep)]'
                 : 'bg-[var(--color-sky-soft)] text-[var(--color-sky-deep)]'
-            }`}
+              }`}
           >
             {audioState.voiceMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
@@ -51,11 +45,10 @@ export function HubPage() {
             type="button"
             onClick={toggleMusicMute}
             aria-label={audioState.musicMuted ? 'Unmute music' : 'Mute music'}
-            className={`worble-btn-press inline-flex h-10 min-w-[44px] items-center justify-center rounded-xl px-2.5 text-xs font-bold ${
-              audioState.musicMuted
+            className={`worble-btn-press inline-flex h-10 min-w-[44px] items-center justify-center rounded-xl px-2.5 text-xs font-bold ${audioState.musicMuted
                 ? 'bg-[var(--color-coral-soft)] text-[var(--color-coral-deep)]'
                 : 'bg-[var(--color-leaf-soft)] text-[var(--color-leaf-deep)]'
-            }`}
+              }`}
           >
             <Music className="h-4 w-4" />
           </button>

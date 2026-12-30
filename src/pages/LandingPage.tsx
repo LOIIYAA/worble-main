@@ -24,13 +24,12 @@ export function LandingPage() {
     <div className="flex min-h-screen flex-col bg-[var(--color-cream)] text-[var(--color-ink)]">
       {/* Clean top bar */}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        <Link to="/" className="inline-flex h-12 shrink-0 items-center" aria-label="Worble home">
-          <AssetImage
-            src={BRAND_ASSETS.logo}
-            alt="Worble"
-            className="h-11 w-auto"
-            fallback={<BrandLogoSvg className="h-11 w-auto" />}
-          />
+        <Link
+          to="/"
+          className="inline-flex h-12 shrink-0 items-center"
+          aria-label="Worble home"
+        >
+          <BrandLogoSvg className="h-11 w-auto" />
         </Link>
 
         <nav className="hidden items-center gap-7 text-sm font-bold text-[var(--color-ink-muted)] sm:flex">
@@ -58,9 +57,15 @@ export function LandingPage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-5 pb-12 pt-6 sm:px-8">
         <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="flex flex-col items-center text-center lg:col-span-7 lg:items-start lg:text-left">
-            <h1 className="font-display text-balance text-4xl font-bold leading-[1.08] text-[var(--color-ink)] sm:text-5xl lg:text-6xl">
-              Little words, wonderful worlds.
+
+            <h1 className="font-display text-balance text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">
+              <span className="text-[#549C48]">Little </span>
+              <span className="text-[#369BCC]">words,</span>
+              <br />
+              <span className="text-[#EA8075]">wonderful </span>
+              <span className="text-[#9475C7]">worlds.</span>
             </h1>
+
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--color-ink-muted)] sm:text-lg">
               Explore to Learn. Create to Express. A playful storybook space where young learners discover everyday English words, solve gentle picture puzzles, and build scenes with their own drawings.
             </p>
@@ -96,7 +101,7 @@ export function LandingPage() {
 
           <div className="flex justify-center lg:col-span-5">
             <div className="relative flex aspect-square w-full max-w-[360px] items-center justify-center rounded-[40px] border-2 border-[var(--color-border)] bg-[var(--color-paper)] p-8 shadow-[var(--shadow-card)]">
-              <WobyMascot pose="default" className="h-64 w-64 sm:h-72 sm:w-72" />
+              <WobyMascot pose="painter" className="h-64 w-64 sm:h-72 sm:w-72" />
             </div>
           </div>
         </section>
