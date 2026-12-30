@@ -1,0 +1,482 @@
+{
+  "status": "draft-for-integration",
+  "notes": [
+    "Paths beginning /assets assume a Vite public directory and root deployment; adjust base URL if necessary.",
+    "Audio detail types are inferred from original filenames, not verified by listening. Banana and Table have spelling filenames; confirm actual spoken content before selecting UI tiles.",
+    "Object placement, dimensions in scene, z-index, puzzle implementation, and unlock state are intentionally not defined.",
+    "Teddy bear variants and alphabet blocks share vocabulary audio but have independent object IDs.",
+    "Empty composition references are design-only, not flattened runtime backgrounds. Garden tablet has no pond in the empty reference; Kitchen empty references include a fridge which is also an interactive asset. Resolve with one consistent world layout and no duplicate fridge."
+  ],
+  "worlds": {
+    "garden": {
+      "thumbnail": "/assets/worlds/garden/garden-thumbnail.png",
+      "backgroundFiles": [
+        "/assets/worlds/garden/background/garden-cloud.png",
+        "/assets/worlds/garden/background/garden-grass-detail.png",
+        "/assets/worlds/garden/background/garden-grass-mid.png",
+        "/assets/worlds/garden/background/garden-ground-back.png",
+        "/assets/worlds/garden/background/garden-ground-front.png",
+        "/assets/worlds/garden/background/garden-mountains.png",
+        "/assets/worlds/garden/background/garden-pond.png",
+        "/assets/worlds/garden/background/garden-sky.png",
+        "/assets/worlds/garden/background/garden-sun.png"
+      ],
+      "objects": [
+        {
+          "id": "bench",
+          "vocabularyId": "bench",
+          "label": "Bench",
+          "image": "/assets/worlds/garden/objects/bench.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/bench-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/bench-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "bird",
+          "vocabularyId": "bird",
+          "label": "Bird",
+          "image": "/assets/worlds/garden/objects/bird.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/bird-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/bird-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "bush",
+          "vocabularyId": "bush",
+          "label": "Bush",
+          "image": "/assets/worlds/garden/objects/bush.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/bush-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/bush-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "butterfly",
+          "vocabularyId": "butterfly",
+          "label": "Butterfly",
+          "image": "/assets/worlds/garden/objects/butterfly.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/butterfly-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/butterfly-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "duck",
+          "vocabularyId": "duck",
+          "label": "Duck",
+          "image": "/assets/worlds/garden/objects/duck.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/duck-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/duck-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "fence",
+          "vocabularyId": "fence",
+          "label": "Fence",
+          "image": "/assets/worlds/garden/objects/fence.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/fence-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/fence-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "flower",
+          "vocabularyId": "flower",
+          "label": "Flower",
+          "image": "/assets/worlds/garden/objects/flower.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/flower-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/flower-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "mushroom",
+          "vocabularyId": "mushroom",
+          "label": "Mushroom",
+          "image": "/assets/worlds/garden/objects/mushroom.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/mushroom-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/mushroom-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "rock",
+          "vocabularyId": "rock",
+          "label": "Rock",
+          "image": "/assets/worlds/garden/objects/rock.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/rock-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/rock-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "tree",
+          "vocabularyId": "tree",
+          "label": "Tree",
+          "image": "/assets/worlds/garden/objects/tree.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/garden/tree-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/garden/tree-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        }
+      ],
+      "emptyCompositionReferences": {
+        "desktop": "references/worlds/garden/empty-garden-desktop-composition.png",
+        "mobile": "references/worlds/garden/empty-garden-mobile-landscape-composition.png",
+        "tablet": "references/worlds/garden/empty-garden-tablet-landscape-composition.png"
+      }
+    },
+    "playroom": {
+      "thumbnail": "/assets/worlds/playroom/playroom-thumbnail.png",
+      "backgroundFiles": [
+        "/assets/worlds/playroom/background/playroom-bunting.png",
+        "/assets/worlds/playroom/background/playroom-cabinet.png",
+        "/assets/worlds/playroom/background/playroom-carpet.png",
+        "/assets/worlds/playroom/background/playroom-floor.png",
+        "/assets/worlds/playroom/background/playroom-shelf.png",
+        "/assets/worlds/playroom/background/playroom-wall-decoration.png",
+        "/assets/worlds/playroom/background/playroom-wall.png",
+        "/assets/worlds/playroom/background/playroom-window.png"
+      ],
+      "objects": [
+        {
+          "id": "alphabet-blocks",
+          "vocabularyId": "blocks",
+          "label": "Blocks",
+          "image": "/assets/worlds/playroom/objects/alphabet-blocks.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/blocks-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/blocks-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "ball",
+          "vocabularyId": "ball",
+          "label": "Ball",
+          "image": "/assets/worlds/playroom/objects/ball.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/ball-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/ball-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "blackboard",
+          "vocabularyId": "blackboard",
+          "label": "Blackboard",
+          "image": "/assets/worlds/playroom/objects/blackboard.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/blackboard-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/blackboard-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "blocks",
+          "vocabularyId": "blocks",
+          "label": "Blocks",
+          "image": "/assets/worlds/playroom/objects/blocks.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/blocks-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/blocks-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "books",
+          "vocabularyId": "books",
+          "label": "Books",
+          "image": "/assets/worlds/playroom/objects/books.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/books-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/books-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "clock",
+          "vocabularyId": "clock",
+          "label": "Clock",
+          "image": "/assets/worlds/playroom/objects/clock.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/clock-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/clock-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "dinosaur",
+          "vocabularyId": "dinosaur",
+          "label": "Dinosaur",
+          "image": "/assets/worlds/playroom/objects/dinosaur.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/dinosaur-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/dinosaur-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "doll",
+          "vocabularyId": "doll",
+          "label": "Doll",
+          "image": "/assets/worlds/playroom/objects/doll.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/doll-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/doll-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "table",
+          "vocabularyId": "table",
+          "label": "Table",
+          "image": "/assets/worlds/playroom/objects/table.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/table-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/table-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "teddy-bear-1",
+          "vocabularyId": "teddy-bear",
+          "label": "Teddy Bear",
+          "image": "/assets/worlds/playroom/objects/teddy-bear-1.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/teddy-bear-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/teddy-bear-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "teddy-bear-2",
+          "vocabularyId": "teddy-bear",
+          "label": "Teddy Bear",
+          "image": "/assets/worlds/playroom/objects/teddy-bear-2.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/teddy-bear-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/teddy-bear-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "toy-car",
+          "vocabularyId": "toy-car",
+          "label": "Toy Car",
+          "image": "/assets/worlds/playroom/objects/toy-car.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/toy-car-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/toy-car-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "train",
+          "vocabularyId": "train",
+          "label": "Train",
+          "image": "/assets/worlds/playroom/objects/train.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/train-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/train-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "truck",
+          "vocabularyId": "truck",
+          "label": "Truck",
+          "image": "/assets/worlds/playroom/objects/truck.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/playroom/truck-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/playroom/truck-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        }
+      ],
+      "emptyCompositionReferences": {
+        "desktop": "references/worlds/playroom/empty-playroom-desktop-composition.png",
+        "mobile": "references/worlds/playroom/empty-playroom-mobile-landscape-composition.png",
+        "tablet": "references/worlds/playroom/empty-playroom-tablet-landscape-composition.png"
+      }
+    },
+    "kitchen": {
+      "thumbnail": "/assets/worlds/kitchen/kitchen-thumbnail.png",
+      "backgroundFiles": [
+        "/assets/worlds/kitchen/background/kitchen-cabinet.png",
+        "/assets/worlds/kitchen/background/kitchen-clock.png",
+        "/assets/worlds/kitchen/background/kitchen-floor.png",
+        "/assets/worlds/kitchen/background/kitchen-hood.png",
+        "/assets/worlds/kitchen/background/kitchen-rug.png",
+        "/assets/worlds/kitchen/background/kitchen-shelf.png",
+        "/assets/worlds/kitchen/background/kitchen-sink.png",
+        "/assets/worlds/kitchen/background/kitchen-stove.png",
+        "/assets/worlds/kitchen/background/kitchen-table.png",
+        "/assets/worlds/kitchen/background/kitchen-wall.png",
+        "/assets/worlds/kitchen/background/kitchen-window.png"
+      ],
+      "objects": [
+        {
+          "id": "apple",
+          "vocabularyId": "apple",
+          "label": "Apple",
+          "image": "/assets/worlds/kitchen/objects/apple.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/apple-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/apple-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "banana",
+          "vocabularyId": "banana",
+          "label": "Banana",
+          "image": "/assets/worlds/kitchen/objects/banana.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/banana-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/banana-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "bowl",
+          "vocabularyId": "bowl",
+          "label": "Bowl",
+          "image": "/assets/worlds/kitchen/objects/bowl.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/bowl-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/bowl-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "cake",
+          "vocabularyId": "cake",
+          "label": "Cake",
+          "image": "/assets/worlds/kitchen/objects/cake.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/cake-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/cake-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "cup",
+          "vocabularyId": "cup",
+          "label": "Cup",
+          "image": "/assets/worlds/kitchen/objects/cup.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/cup-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/cup-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "fridge",
+          "vocabularyId": "fridge",
+          "label": "Fridge",
+          "image": "/assets/worlds/kitchen/objects/fridge.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/fridge-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/fridge-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "fruits",
+          "vocabularyId": "fruits",
+          "label": "Fruits",
+          "image": "/assets/worlds/kitchen/objects/fruits.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/fruits-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/fruits-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "milk",
+          "vocabularyId": "milk",
+          "label": "Milk",
+          "image": "/assets/worlds/kitchen/objects/milk.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/milk-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/milk-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "pancake",
+          "vocabularyId": "pancake",
+          "label": "Pancake",
+          "image": "/assets/worlds/kitchen/objects/pancake.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/pancake-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/pancake-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        },
+        {
+          "id": "plate",
+          "vocabularyId": "plate",
+          "label": "Plate",
+          "image": "/assets/worlds/kitchen/objects/plate.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/plate-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/plate-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "pot",
+          "vocabularyId": "pot",
+          "label": "Pot",
+          "image": "/assets/worlds/kitchen/objects/pot.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/pot-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/pot-spelling.ogg",
+            "detailTypeFromFilename": "spelling"
+          }
+        },
+        {
+          "id": "vegetables",
+          "vocabularyId": "vegetables",
+          "label": "Vegetables",
+          "image": "/assets/worlds/kitchen/objects/vegetables.png",
+          "audio": {
+            "word": "/assets/audio/vocabulary/en/kitchen/vegetables-word.ogg",
+            "detail": "/assets/audio/vocabulary/en/kitchen/vegetables-syllables.ogg",
+            "detailTypeFromFilename": "syllables"
+          }
+        }
+      ],
+      "emptyCompositionReferences": {
+        "desktop": "references/worlds/kitchen/empty-kitchen-desktop-composition.png",
+        "mobile": "references/worlds/kitchen/empty-kitchen-mobile-landscape-composition.png",
+        "tablet": "references/worlds/kitchen/empty-kitchen-tablet-landscape-composition.png"
+      }
+    }
+  },
+  "counts": {
+    "visualFiles": 85,
+    "audioFiles": 107,
+    "objects": 36,
+    "uniqueVocabulary": 34,
+    "wordAudio": 34,
+    "detailAudio": 34,
+    "narration": 36,
+    "music": 3
+  }
+}

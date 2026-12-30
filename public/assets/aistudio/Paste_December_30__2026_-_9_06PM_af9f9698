@@ -1,0 +1,301 @@
+# PROMPT 01 — GOOGLE AI STUDIO | WORBLE MAIN
+You are the lead frontend/game engineer. Implement Worble as the canonical main project, using the following shared specification. First inspect the existing Google AI Studio prototype if present; retain working puzzle, vocabulary and scene mechanics, but upgrade architecture and drawing quality where needed. If starting a new project, implement the same contracts from scratch. Build the full website in milestones; start with M1 and continue through core M4 when the environment supports it, validating each milestone. Do not stop at a written proposal. Prioritize an independently working high-quality drawing module so that we may not need a donor at all. Preserve the exact file/API contract for selective module replacement later. If binary assets are not accessible, use the exact verified path manifest and placeholders, then make real file integration automatic. Do not require Gemini API during gameplay. At handoff, include package.json, lockfile, actual source tree, integration notes, build status, and an honest comparison-ready checklist.
+
+# WORBLE — shared product and engineering specification v1.0
+
+Build a real, runnable, interactive web application, not a static landing-page mockup. Worble is a child-friendly art-based early language exploration and creative world-building game. It offers opportunities for vocabulary exposure and creative expression, not a clinically validated speech-delay treatment. Interface and recorded audio are English. Brand: Worble; mascot: Woby; tagline: Little words, wonderful worlds. Product narrative: Explore to Learn. Create to Express. Reuse existing assets; do not require the user to produce new artwork or audio.
+
+## 1. Deliver in milestones
+- Inspect the existing project, package.json, lockfile and build first. If starting fresh, use the baseline below. Preserve working mechanics where possible. Record incompatibilities rather than blindly changing dependencies. Keep each milestone runnable; run build and type checks when tools allow. Report actual results and untested items. Do not claim a feature works merely because UI exists.
+- M1: shared typed contracts, asset catalog, layout shell, routes, placeholder asset resolver, responsive stage, audio manager. M2: complete Explore World including vocabulary/puzzle. M3: Create World, unlocks, drag/resize/rotate/delete, See More, drawing-to-world. M4: local save/reopen/export and My Worlds. M5: polish, optional real parent auth/cloud adapter, regression checks. If limited to one iteration, prioritize the core end-to-end flow and report missing work, no fake controls. Keep cloud optional until local flows work.
+
+## 2. Shared stack and folder contract (both implementations)
+React and react-dom 18.3.1, TypeScript, Vite, npm, react-router-dom 6.x, lucide-react, CSS Modules and CSS custom properties; Konva 9.3.20 and react-konva 18.2.10 baseline. Use compatible versions of other dependencies, pin exact resolved versions in package-lock.json. No unrequested UI frameworks, game engines, server runtime or Gemini calls at gameplay time. If baseline is incompatible with the host, disclose exact version/reason and request alignment before replacing core libraries. Use identical public interfaces, not necessarily identical internals. Shared contract version 1.0. Imports use relative paths or a consistently configured @ alias. Do not mix DOM and canvas coordinates without explicit conversion.
+
+```
+public/assets/{brand,worlds,audio}/
+references/{worlds,asset-catalog.draft.json,asset-file-map.csv}
+src/
+  app/{App.tsx,routes.tsx,AppProviders.tsx}
+  pages/{LandingPage.tsx,WelcomePage.tsx,HubPage.tsx,WorldSelectionPage.tsx,ExplorePage.tsx,CreatePage.tsx,MyWorldsPage.tsx,ParentAccountPage.tsx}
+  components/{ui,mascot,inventory}/
+  contracts/{game.ts,services.ts}
+  data/{assetCatalog.ts,worldLayouts.ts,definitions.ts}
+  features/
+    world/{WorldStage.tsx,coordinates.ts}
+    explore/{ExploreWorld.tsx}
+    create/{CreateWorld.tsx,Inventory.tsx}
+    vocabulary/{VocabularyModal.tsx}
+    puzzle/{PuzzleModal.tsx}
+    drawing/{DrawingStudio.tsx,DrawingStudio.module.css,exportDrawing.ts,index.ts}
+    gallery/{SaveWorldModal.tsx,MyWorlds.tsx}
+  services/{audioManager.ts,assetResolver.ts,worldRepository.ts,localRepository.ts,cloudRepository.ts,authService.ts}
+  styles/{tokens.css,global.css}
+  main.tsx
+```
+Names are target module boundaries; if adapting existing files, document mapping. Put shared types in contracts, avoid feature-to-feature imports except documented public interfaces. Each replaceable module has its own CSS and an index export where useful. No hard-coded environment or asset paths inside drawing engine. No duplicate global state or second app router inside a donor module.
+
+## 3. Stable integration contract (same identifiers and semantics)
+```ts
+export type WorldId = 'garden' | 'playroom' | 'kitchen';
+export type GameMode = 'explore' | 'create';
+export type DetailType = 'spelling' | 'syllables' | 'unknown';
+export interface AssetDefinition { id: string; vocabularyId: string; worldId: WorldId; label: string; image: string; audio: {word: string; detail: string; detailType: DetailType}; definition: string; tiles: string[]; }
+export interface SceneObject { instanceId: string; assetId: string; kind: 'catalog' | 'drawing'; x: number; y: number; width: number; height: number; rotation: number; zIndex: number; }
+export interface DrawingAsset { id: string; pngBlob: Blob; width: number; height: number; }
+export interface DrawingStudioProps { onCommit: (asset: DrawingAsset) => void | Promise<void>; onClose: () => void; }
+export interface PuzzleModalProps { asset: AssetDefinition; mode: GameMode; onComplete: () => void; onSkip: () => void; onClose: () => void; }
+export interface VocabularyModalProps { asset: AssetDefinition; mode: GameMode; onClose: () => void; onPlayPuzzle: () => void; }
+export interface SavedWorld { schemaVersion: 1; id: string; ownerId: string; worldId: WorldId; title: string; story: string; objects: SceneObject[]; drawingIds: string[]; createdAt: string; updatedAt: string; thumbnailId?: string; }
+export interface WorldRepository { list(ownerId: string): Promise<SavedWorld[]>; get(ownerId: string, id: string): Promise<SavedWorld | null>; save(world: SavedWorld): Promise<void>; remove(ownerId: string, id: string): Promise<void>; putBlob(ownerId: string, id: string, blob: Blob): Promise<void>; getBlob(ownerId: string, id: string): Promise<Blob | null>; }
+```
+Scene coordinates are in a canonical 1440×900 logical stage, x/y center, width/height unrotated logical dimensions, rotation degrees, zIndex integer. Stage uses uniform scale with contained viewport transform and inverse pointer transform; retain entire canonical composition (letterbox with matching ambient color if needed). Responsive UI surrounds stage, not part of exported scene. Device references inform art layout; do not crop/reposition saved art per device. If improving responsive scene later, version transform and keep storage coordinates stable. IDs: catalog IDs scoped by worldId; drawing IDs and instance IDs unique. Persist drawing blobs separately; never persist temporary object URLs. Recreate/revoke object URLs when used. Unlock state keyed by owner/profile + world + object ID; never by vocabulary ID. Separate puzzle completion from unlocked flag. `onSkip` unlocks in create mode only; closing without skip/completion does not unlock. Donor should use identical DrawingStudioProps and no parent state dependency.
+
+## 4. Asset contract — use real files when installed
+The local asset package `worble-local-assets-v2.zip` contains `public/assets` (runtime), `references` (design-only), and a README. 36 objects / 34 vocabulary IDs; 10 Garden, 14 Playroom, 12 Kitchen. 107 audio files (104 OGG voice-over, 3 MP3 music). Existing objects 512×512 transparent. Exact runtime paths and draft catalog supplied at end of prompt. Use them verbatim; no arbitrary file renames, stock imagery, generated final replacement art or base64 embedding of full assets. Reference images are NOT runtime backgrounds. If actual binary files are inaccessible in AI builder, create a centralized asset resolver with loading/error fallbacks (neutral CSS or simple labelled shapes), distinguish preview placeholder from final asset, avoid broken image icons and audio 404 loops. No automatic fallback audio/TTS masquerading as recorded voice. After merging `public/assets` locally, real assets should load with no component edits. Use `import.meta.env.BASE_URL` consistently if hosting under a subpath. Keep draft catalog notes and map actual paths into typed catalog; define meanings in short English. Inspect actual detail audio content when possible; Banana and Table filenames may not match speech content: use neutral “Listen slowly”/“Learn the word” and whole-word tiles pending confirmation; no false spelling claims. Background layers become clickable only if an actual matching vocabulary recording exists. Avoid inventing files.
+
+## 5. Routes and user journey
+`/` Landing; `/welcome` Woby introduction (guest starts after user gesture); `/play` main hub; `/worlds/:mode` environment selection; `/explore/:worldId`; `/create/:worldId`; `/my-worlds`; `/account` optional parent account. Returning guests skip intro if appropriate, can replay it. Explore recommended but never mandatory. Guest play available without login; child nickname optional, no child email, no public gallery or tracking. Parent account optional for permanent cloud save and cross-device access; if backend unconfigured show honest local-only status, not fake auth. Main hub two primary cards, Explore World and Create World, and secondary My Worlds gallery. Mode information button opens concise text. Three environment cards use provided thumbnails. Back/Home navigation, unsaved change confirmation where needed.
+
+## 6. Visual and interaction design
+Storybook/playful flat illustration with existing artwork taking priority. Warm cream #FFF5D6, leaf green #85C56C, yellow #FFCE45, coral #FF8B83, blue #69C2EF, lavender #B49BDF, dark ink #304638 as proposed tokens; respect actual logo colors and later supplied Figma references. Rounded cards, soft shadows, tactile controls, generous spacing, visible focus, readable dark text, avoid excessive gradients/glassmorphism/dashboard chrome. Fredoka/Nunito if available with fallback system fonts; no required new font assets. Use English labels and meaningful icons. Large tap targets (aim 44px minimum), mouse/touch/keyboard support, reduced-motion preference. Use Woby actual default in welcome/hub, curious in learning when helpful, happy on success, resting in empty gallery, painter in drawing; subtle CSS bounce/fade/scale, no lip-sync or required new poses. Logo on landing/account, wordmark on hub, favicon/app icon. Do not clutter world stage with mascot or branding. Landing simple hero + Start Playing, optional Parent Sign In, two-mode explanation, no clinical claims. Hub large blue Explore and warm yellow Create cards, secondary gallery. World selection visual thumbnails with 3 choices. Avoid autoplay before user interaction.
+
+## 7. Responsive world rendering
+Test reference viewport sizes desktop 1440×900, tablet landscape 1024×768, mobile landscape 844×390, plus smaller/larger cases. Gameplay landscape-first with rotate suggestion on portrait (landing/hub/account/gallery can use portrait). Stage fits available viewport after header/inventory, no stretching, no overflow or hidden critical controls. Compact header and dock on short landscape screens; no mandatory horizontal scroll. Use reference full/empty compositions to set explicit layer positions, scales, z-index in worldLayouts; preserve fixed elements and use independent sprites for objects. No flattened full screenshot for clickable scene. Explore preset composition includes all catalog objects; variants may be placed separately. Create starts with fixed environment only. Garden pond consistent across devices; Kitchen fridge is interactive, omit fixed duplicate in Create. Tree/swing is one asset if inseparable. Render CSS background/scene layers or Konva with correct transform, transparent hit areas where practical. Selected outline must not clip at asset boundaries. Ensure exported PNG excludes HUD and selection handles.
+
+## 8. Explore World
+Each world is pre-populated, no drag/delete/resize/add/locks or save. Tap interactive sprite -> selected scale/white outline, stop previous voice and play whole-word recording, show anchored letter or syllable tiles (clamped to viewport) and book icon. One selected object at a time; tap another changes selection; tap empty background clears. Book opens centered responsive vocabulary modal: large actual object image, correct label/tiles, short definition, Listen, Spell It or Say Slowly based on verified detail, Play Puzzle, Close. No Add to World. Optional puzzle, replay anytime, no impact on Create unlocks. If modal closes return to selected scene; no mandatory completion. For short landscape modal use bounded scroll; focus management and no offscreen controls.
+
+## 9. Create World
+Start empty except fixed layers. Inventory main dock shows as many objects as fit (e.g. 3–6, responsive, not hard-coded count), See More opens centered grid of all catalog objects with labels and lock states, Draw always visible; custom drawings accessible separately. Select locked object -> vocabulary introduction -> puzzle with always visible Skip for Now. Complete OR skip unlocks permanently for local profile/world/object, with equal access and positive feedback; no penalty, no timer, closing alone does not unlock. After unlock allow Add (multiple instances), Learn Again and Replay Puzzle at any time including after skip. Replay cannot relock or delete anything. Explore completion does not unlock Create objects. Drag smoothly, select, resize with aspect ratio preserved, rotate, delete selected, change layer order if supported; bounded movement so objects not lost; safe reset clears composition only, confirm and preserve unlocks. Use pointer/touch interactions, no per-pointer React global state updates; commit transforms on end and use canvas transient updates. UI controls must be functional. Draw available even with all assets locked.
+
+## 10. Puzzle
+One reusable image puzzle engine in both modes. Start with accessible 2×2 (4 pieces), image uses catalog PNG with transparent margins; show target outline/ghost, shuffled pieces, touch drag, generous snap tolerance scaled to logical coordinates, correct piece snap and completion detected only once. Handle transparent pieces by cropping source content bounds or using visible piece backplates; no blank unsolvable piece. No timer or negative sounds. Skip/close behavior as above, replay resets puzzle state without altering unlock. Do not confuse picture puzzle with spelling puzzle.
+
+## 11. Drawing Studio — critical benchmark
+Independent modal/page with Woby Painter, white/checkerboard preview (visual background separate from drawing layer), smooth freehand pen, eraser that truly clears alpha (destination-out), color palette, brush size, undo/redo, clear with confirmation, close without destructive action unless confirmed. Mouse, stylus, touch; prevent scrolling only on active drawing surface. Use refs/transient Konva updates, batched frame rendering, avoid copying huge arrays on every pointer move, interpolate points if appropriate; commit strokes at pointer-up and store bounded history. Export drawing layer only as transparent PNG Blob; no checkerboard, controls, or white paper baked in. No empty drawing commit. Return through DrawingStudioProps.onCommit once; caller stores drawing, creates stable ID and inventory item, can add multiple instances to world and move/scale/rotate/delete like catalog items. Save/reopen/export must preserve alpha and content. Clean up listeners, animations and object URLs. Provide drawing module public export, dependencies and standalone smoke test instructions. Performance evaluation with continuous strokes and fast movements; do not claim 60fps without measurement.
+
+## 12. Audio manager
+One foreground voice at a time; new selection or route change cancels stale playback, ordered welcome only if user wants it. Music loops per world, separate music/voice controls, duck music during narration, restore after end/error, no restart on each render. First play after click/tap; mute persists. Use actual OGG Opus and MP3 paths. If browser fails to decode, show usable silent interaction and report; no mandatory new recordings. Narration use actual available names contextually: welcome/introduction, choose-mode/world, world greeting, explore/create, puzzle instruction/encouragement/success/skip, drawing, save, feedback. No voice spam; don't narrate every drag. Meaning text only unless corresponding recording exists. Optional audio playback must never block navigation/puzzle.
+
+## 13. Save, My Worlds, privacy and deployment
+Save modal: preview, title (default e.g. My Garden if blank), optional Tell Your Story with adult help, Save to My Worlds. Save structured scene, drawing blobs and thumbnail in IndexedDB, not cookies or only screenshot. Autosave local draft with debounce; reopen/edit exactly, save updates same ID, new creation uses new ID. Multiple creations per world, private gallery cards with preview/title/story, view/edit/download/delete with confirmation. Download transparent or composited artwork PNG (world background included, HUD excluded); separate from Save. Local data can be lost if browser clears storage; tell guest plainly. Local-only mode P0 and working without credentials. Optional P1 Firebase Auth for parent + Firestore scene metadata/unlock + Storage PNGs, private per-owner security rules, real auth only when configured, no secrets/service account keys in frontend, env.example only, no public read/write rules. Do not silently upload guest work; explicit opt-in, namespace/migrate guest data with consent. Avoid collecting personal child info; no legal compliance claim. Cloud implementation needs actual config, security rule tests and provider availability/billing verification. Vercel static SPA: build `npm run build`, output `dist`, history-route fallback to index.html without intercepting existing assets, no required API key for gameplay. README: install, dev, build, import assets, env setup, tests, limitations.
+
+## 14. Acceptance tests and handoff
+1. Build/typecheck, no fatal errors on missing binary assets. Routes/back/reload work. 2. Explore all 3 worlds, all 36 objects mapped, one audio at a time, book modal centered and puzzle optional. 3. Create complete/skip/close paths, replay, independent unlocks, See More and Draw visible on all target sizes. 4. Drawing eraser, undo/redo, transparent PNG, add/move/resize/rotate/delete, repeat add. 5. Save title/story, multiple works, reload/reopen/edit with drawings, export clean PNG, reset retains unlocks. 6. Test mouse and touch; no clipped modal/controls at three viewports; actual responsiveness after real assets loaded. 7. Report measured timings only if measured, no fake success. 8. Report changed files, exact dependencies, interface signatures, feature status and known bugs. Provide actual source code in project, not just planning text. Preserve existing features as you implement milestones. Stop after the requested milestone if user asks; do not implement unrelated additions.
+
+
+## Appendix A — verified runtime file paths
+```text
+public/assets/audio/music/garden-theme.mp3
+public/assets/audio/music/kitchen-theme.mp3
+public/assets/audio/music/playroom-theme.mp3
+public/assets/audio/narration/create/choose-object.ogg
+public/assets/audio/narration/create/create-intro.ogg
+public/assets/audio/narration/create/drawing-added.ogg
+public/assets/audio/narration/create/drawing-encourage.ogg
+public/assets/audio/narration/create/drawing-intro.ogg
+public/assets/audio/narration/create/export-success.ogg
+public/assets/audio/narration/create/place-object.ogg
+public/assets/audio/narration/create/save-success.ogg
+public/assets/audio/narration/explore/explore-intro.ogg
+public/assets/audio/narration/explore/learn-more.ogg
+public/assets/audio/narration/explore/listen-repeat.ogg
+public/assets/audio/narration/explore/spelling-intro.ogg
+public/assets/audio/narration/explore/syllables-intro.ogg
+public/assets/audio/narration/explore/tap-object.ogg
+public/assets/audio/narration/feedback/feedback-01.ogg
+public/assets/audio/narration/feedback/feedback-02.ogg
+public/assets/audio/narration/feedback/feedback-03.ogg
+public/assets/audio/narration/feedback/feedback-04.ogg
+public/assets/audio/narration/feedback/feedback-05.ogg
+public/assets/audio/narration/feedback/feedback-06.ogg
+public/assets/audio/narration/feedback/feedback-07.ogg
+public/assets/audio/narration/feedback/feedback-08.ogg
+public/assets/audio/narration/opening/choose-mode.ogg
+public/assets/audio/narration/opening/choose-world.ogg
+public/assets/audio/narration/opening/welcome-garden.ogg
+public/assets/audio/narration/opening/welcome-kitchen.ogg
+public/assets/audio/narration/opening/welcome-playroom.ogg
+public/assets/audio/narration/opening/welcome.ogg
+public/assets/audio/narration/opening/woby-introduction.ogg
+public/assets/audio/narration/puzzle/asset-unlocked.ogg
+public/assets/audio/narration/puzzle/puzzle-encourage.ogg
+public/assets/audio/narration/puzzle/puzzle-replay.ogg
+public/assets/audio/narration/puzzle/puzzle-skip.ogg
+public/assets/audio/narration/puzzle/puzzle-snap.ogg
+public/assets/audio/narration/puzzle/puzzle-start.ogg
+public/assets/audio/narration/puzzle/puzzle-success.ogg
+public/assets/audio/vocabulary/en/garden/bench-spelling.ogg
+public/assets/audio/vocabulary/en/garden/bench-word.ogg
+public/assets/audio/vocabulary/en/garden/bird-spelling.ogg
+public/assets/audio/vocabulary/en/garden/bird-word.ogg
+public/assets/audio/vocabulary/en/garden/bush-spelling.ogg
+public/assets/audio/vocabulary/en/garden/bush-word.ogg
+public/assets/audio/vocabulary/en/garden/butterfly-syllables.ogg
+public/assets/audio/vocabulary/en/garden/butterfly-word.ogg
+public/assets/audio/vocabulary/en/garden/duck-spelling.ogg
+public/assets/audio/vocabulary/en/garden/duck-word.ogg
+public/assets/audio/vocabulary/en/garden/fence-spelling.ogg
+public/assets/audio/vocabulary/en/garden/fence-word.ogg
+public/assets/audio/vocabulary/en/garden/flower-syllables.ogg
+public/assets/audio/vocabulary/en/garden/flower-word.ogg
+public/assets/audio/vocabulary/en/garden/mushroom-syllables.ogg
+public/assets/audio/vocabulary/en/garden/mushroom-word.ogg
+public/assets/audio/vocabulary/en/garden/rock-spelling.ogg
+public/assets/audio/vocabulary/en/garden/rock-word.ogg
+public/assets/audio/vocabulary/en/garden/tree-spelling.ogg
+public/assets/audio/vocabulary/en/garden/tree-word.ogg
+public/assets/audio/vocabulary/en/kitchen/apple-syllables.ogg
+public/assets/audio/vocabulary/en/kitchen/apple-word.ogg
+public/assets/audio/vocabulary/en/kitchen/banana-spelling.ogg
+public/assets/audio/vocabulary/en/kitchen/banana-word.ogg
+public/assets/audio/vocabulary/en/kitchen/bowl-spelling.ogg
+public/assets/audio/vocabulary/en/kitchen/bowl-word.ogg
+public/assets/audio/vocabulary/en/kitchen/cake-spelling.ogg
+public/assets/audio/vocabulary/en/kitchen/cake-word.ogg
+public/assets/audio/vocabulary/en/kitchen/cup-spelling.ogg
+public/assets/audio/vocabulary/en/kitchen/cup-word.ogg
+public/assets/audio/vocabulary/en/kitchen/fridge-spelling.ogg
+public/assets/audio/vocabulary/en/kitchen/fridge-word.ogg
+public/assets/audio/vocabulary/en/kitchen/fruits-spelling.ogg
+public/assets/audio/vocabulary/en/kitchen/fruits-word.ogg
+public/assets/audio/vocabulary/en/kitchen/milk-spelling.ogg
+public/assets/audio/vocabulary/en/kitchen/milk-word.ogg
+public/assets/audio/vocabulary/en/kitchen/pancake-syllables.ogg
+public/assets/audio/vocabulary/en/kitchen/pancake-word.ogg
+public/assets/audio/vocabulary/en/kitchen/plate-spelling.ogg
+public/assets/audio/vocabulary/en/kitchen/plate-word.ogg
+public/assets/audio/vocabulary/en/kitchen/pot-spelling.ogg
+public/assets/audio/vocabulary/en/kitchen/pot-word.ogg
+public/assets/audio/vocabulary/en/kitchen/vegetables-syllables.ogg
+public/assets/audio/vocabulary/en/kitchen/vegetables-word.ogg
+public/assets/audio/vocabulary/en/playroom/ball-spelling.ogg
+public/assets/audio/vocabulary/en/playroom/ball-word.ogg
+public/assets/audio/vocabulary/en/playroom/blackboard-syllables.ogg
+public/assets/audio/vocabulary/en/playroom/blackboard-word.ogg
+public/assets/audio/vocabulary/en/playroom/blocks-spelling.ogg
+public/assets/audio/vocabulary/en/playroom/blocks-word.ogg
+public/assets/audio/vocabulary/en/playroom/books-spelling.ogg
+public/assets/audio/vocabulary/en/playroom/books-word.ogg
+public/assets/audio/vocabulary/en/playroom/clock-spelling.ogg
+public/assets/audio/vocabulary/en/playroom/clock-word.ogg
+public/assets/audio/vocabulary/en/playroom/dinosaur-syllables.ogg
+public/assets/audio/vocabulary/en/playroom/dinosaur-word.ogg
+public/assets/audio/vocabulary/en/playroom/doll-spelling.ogg
+public/assets/audio/vocabulary/en/playroom/doll-word.ogg
+public/assets/audio/vocabulary/en/playroom/table-spelling.ogg
+public/assets/audio/vocabulary/en/playroom/table-word.ogg
+public/assets/audio/vocabulary/en/playroom/teddy-bear-syllables.ogg
+public/assets/audio/vocabulary/en/playroom/teddy-bear-word.ogg
+public/assets/audio/vocabulary/en/playroom/toy-car-syllables.ogg
+public/assets/audio/vocabulary/en/playroom/toy-car-word.ogg
+public/assets/audio/vocabulary/en/playroom/train-spelling.ogg
+public/assets/audio/vocabulary/en/playroom/train-word.ogg
+public/assets/audio/vocabulary/en/playroom/truck-spelling.ogg
+public/assets/audio/vocabulary/en/playroom/truck-word.ogg
+public/assets/brand/logos/worble-app-icon.png
+public/assets/brand/logos/worble-favicon.png
+public/assets/brand/logos/worble-logo.png
+public/assets/brand/logos/worble-wordmark.png
+public/assets/brand/mascot/woby-curious.png
+public/assets/brand/mascot/woby-default.png
+public/assets/brand/mascot/woby-happy.png
+public/assets/brand/mascot/woby-painter.png
+public/assets/brand/mascot/woby-resting.png
+public/assets/worlds/garden/background/garden-cloud.png
+public/assets/worlds/garden/background/garden-grass-detail.png
+public/assets/worlds/garden/background/garden-grass-mid.png
+public/assets/worlds/garden/background/garden-ground-back.png
+public/assets/worlds/garden/background/garden-ground-front.png
+public/assets/worlds/garden/background/garden-mountains.png
+public/assets/worlds/garden/background/garden-pond.png
+public/assets/worlds/garden/background/garden-sky.png
+public/assets/worlds/garden/background/garden-sun.png
+public/assets/worlds/garden/garden-thumbnail.png
+public/assets/worlds/garden/objects/bench.png
+public/assets/worlds/garden/objects/bird.png
+public/assets/worlds/garden/objects/bush.png
+public/assets/worlds/garden/objects/butterfly.png
+public/assets/worlds/garden/objects/duck.png
+public/assets/worlds/garden/objects/fence.png
+public/assets/worlds/garden/objects/flower.png
+public/assets/worlds/garden/objects/mushroom.png
+public/assets/worlds/garden/objects/rock.png
+public/assets/worlds/garden/objects/tree.png
+public/assets/worlds/kitchen/background/kitchen-cabinet.png
+public/assets/worlds/kitchen/background/kitchen-clock.png
+public/assets/worlds/kitchen/background/kitchen-floor.png
+public/assets/worlds/kitchen/background/kitchen-hood.png
+public/assets/worlds/kitchen/background/kitchen-rug.png
+public/assets/worlds/kitchen/background/kitchen-shelf.png
+public/assets/worlds/kitchen/background/kitchen-sink.png
+public/assets/worlds/kitchen/background/kitchen-stove.png
+public/assets/worlds/kitchen/background/kitchen-table.png
+public/assets/worlds/kitchen/background/kitchen-wall.png
+public/assets/worlds/kitchen/background/kitchen-window.png
+public/assets/worlds/kitchen/kitchen-thumbnail.png
+public/assets/worlds/kitchen/objects/apple.png
+public/assets/worlds/kitchen/objects/banana.png
+public/assets/worlds/kitchen/objects/bowl.png
+public/assets/worlds/kitchen/objects/cake.png
+public/assets/worlds/kitchen/objects/cup.png
+public/assets/worlds/kitchen/objects/fridge.png
+public/assets/worlds/kitchen/objects/fruits.png
+public/assets/worlds/kitchen/objects/milk.png
+public/assets/worlds/kitchen/objects/pancake.png
+public/assets/worlds/kitchen/objects/plate.png
+public/assets/worlds/kitchen/objects/pot.png
+public/assets/worlds/kitchen/objects/vegetables.png
+public/assets/worlds/playroom/background/playroom-bunting.png
+public/assets/worlds/playroom/background/playroom-cabinet.png
+public/assets/worlds/playroom/background/playroom-carpet.png
+public/assets/worlds/playroom/background/playroom-floor.png
+public/assets/worlds/playroom/background/playroom-shelf.png
+public/assets/worlds/playroom/background/playroom-wall-decoration.png
+public/assets/worlds/playroom/background/playroom-wall.png
+public/assets/worlds/playroom/background/playroom-window.png
+public/assets/worlds/playroom/objects/alphabet-blocks.png
+public/assets/worlds/playroom/objects/ball.png
+public/assets/worlds/playroom/objects/blackboard.png
+public/assets/worlds/playroom/objects/blocks.png
+public/assets/worlds/playroom/objects/books.png
+public/assets/worlds/playroom/objects/clock.png
+public/assets/worlds/playroom/objects/dinosaur.png
+public/assets/worlds/playroom/objects/doll.png
+public/assets/worlds/playroom/objects/table.png
+public/assets/worlds/playroom/objects/teddy-bear-1.png
+public/assets/worlds/playroom/objects/teddy-bear-2.png
+public/assets/worlds/playroom/objects/toy-car.png
+public/assets/worlds/playroom/objects/train.png
+public/assets/worlds/playroom/objects/truck.png
+public/assets/worlds/playroom/playroom-thumbnail.png
+```
+
+## Appendix B — exact object mapping and reference paths
+The source catalog is draft; detail types are filename-inferred.
+```json
+{"status":"draft-for-integration","notes":["Paths beginning /assets assume a Vite public directory and root deployment; adjust base URL if necessary.","Audio detail types are inferred from original filenames, not verified by listening. Banana and Table have spelling filenames; confirm actual spoken content before selecting UI tiles.","Object placement, dimensions in scene, z-index, puzzle implementation, and unlock state are intentionally not defined.","Teddy bear variants and alphabet blocks share vocabulary audio but have independent object IDs.","Empty composition references are design-only, not flattened runtime backgrounds. Garden tablet has no pond in the empty reference; Kitchen empty references include a fridge which is also an interactive asset. Resolve with one consistent world layout and no duplicate fridge."],"worlds":{"garden":{"thumbnail":"/assets/worlds/garden/garden-thumbnail.png","backgroundFiles":["/assets/worlds/garden/background/garden-cloud.png","/assets/worlds/garden/background/garden-grass-detail.png","/assets/worlds/garden/background/garden-grass-mid.png","/assets/worlds/garden/background/garden-ground-back.png","/assets/worlds/garden/background/garden-ground-front.png","/assets/worlds/garden/background/garden-mountains.png","/assets/worlds/garden/background/garden-pond.png","/assets/worlds/garden/background/garden-sky.png","/assets/worlds/garden/background/garden-sun.png"],"objects":[{"id":"bench","vocabularyId":"bench","label":"Bench","image":"/assets/worlds/garden/objects/bench.png","audio":{"word":"/assets/audio/vocabulary/en/garden/bench-word.ogg","detail":"/assets/audio/vocabulary/en/garden/bench-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"bird","vocabularyId":"bird","label":"Bird","image":"/assets/worlds/garden/objects/bird.png","audio":{"word":"/assets/audio/vocabulary/en/garden/bird-word.ogg","detail":"/assets/audio/vocabulary/en/garden/bird-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"bush","vocabularyId":"bush","label":"Bush","image":"/assets/worlds/garden/objects/bush.png","audio":{"word":"/assets/audio/vocabulary/en/garden/bush-word.ogg","detail":"/assets/audio/vocabulary/en/garden/bush-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"butterfly","vocabularyId":"butterfly","label":"Butterfly","image":"/assets/worlds/garden/objects/butterfly.png","audio":{"word":"/assets/audio/vocabulary/en/garden/butterfly-word.ogg","detail":"/assets/audio/vocabulary/en/garden/butterfly-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"duck","vocabularyId":"duck","label":"Duck","image":"/assets/worlds/garden/objects/duck.png","audio":{"word":"/assets/audio/vocabulary/en/garden/duck-word.ogg","detail":"/assets/audio/vocabulary/en/garden/duck-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"fence","vocabularyId":"fence","label":"Fence","image":"/assets/worlds/garden/objects/fence.png","audio":{"word":"/assets/audio/vocabulary/en/garden/fence-word.ogg","detail":"/assets/audio/vocabulary/en/garden/fence-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"flower","vocabularyId":"flower","label":"Flower","image":"/assets/worlds/garden/objects/flower.png","audio":{"word":"/assets/audio/vocabulary/en/garden/flower-word.ogg","detail":"/assets/audio/vocabulary/en/garden/flower-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"mushroom","vocabularyId":"mushroom","label":"Mushroom","image":"/assets/worlds/garden/objects/mushroom.png","audio":{"word":"/assets/audio/vocabulary/en/garden/mushroom-word.ogg","detail":"/assets/audio/vocabulary/en/garden/mushroom-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"rock","vocabularyId":"rock","label":"Rock","image":"/assets/worlds/garden/objects/rock.png","audio":{"word":"/assets/audio/vocabulary/en/garden/rock-word.ogg","detail":"/assets/audio/vocabulary/en/garden/rock-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"tree","vocabularyId":"tree","label":"Tree","image":"/assets/worlds/garden/objects/tree.png","audio":{"word":"/assets/audio/vocabulary/en/garden/tree-word.ogg","detail":"/assets/audio/vocabulary/en/garden/tree-spelling.ogg","detailTypeFromFilename":"spelling"}}],"emptyCompositionReferences":{"desktop":"references/worlds/garden/empty-garden-desktop-composition.png","mobile":"references/worlds/garden/empty-garden-mobile-landscape-composition.png","tablet":"references/worlds/garden/empty-garden-tablet-landscape-composition.png"}},"playroom":{"thumbnail":"/assets/worlds/playroom/playroom-thumbnail.png","backgroundFiles":["/assets/worlds/playroom/background/playroom-bunting.png","/assets/worlds/playroom/background/playroom-cabinet.png","/assets/worlds/playroom/background/playroom-carpet.png","/assets/worlds/playroom/background/playroom-floor.png","/assets/worlds/playroom/background/playroom-shelf.png","/assets/worlds/playroom/background/playroom-wall-decoration.png","/assets/worlds/playroom/background/playroom-wall.png","/assets/worlds/playroom/background/playroom-window.png"],"objects":[{"id":"alphabet-blocks","vocabularyId":"blocks","label":"Blocks","image":"/assets/worlds/playroom/objects/alphabet-blocks.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/blocks-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/blocks-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"ball","vocabularyId":"ball","label":"Ball","image":"/assets/worlds/playroom/objects/ball.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/ball-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/ball-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"blackboard","vocabularyId":"blackboard","label":"Blackboard","image":"/assets/worlds/playroom/objects/blackboard.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/blackboard-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/blackboard-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"blocks","vocabularyId":"blocks","label":"Blocks","image":"/assets/worlds/playroom/objects/blocks.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/blocks-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/blocks-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"books","vocabularyId":"books","label":"Books","image":"/assets/worlds/playroom/objects/books.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/books-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/books-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"clock","vocabularyId":"clock","label":"Clock","image":"/assets/worlds/playroom/objects/clock.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/clock-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/clock-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"dinosaur","vocabularyId":"dinosaur","label":"Dinosaur","image":"/assets/worlds/playroom/objects/dinosaur.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/dinosaur-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/dinosaur-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"doll","vocabularyId":"doll","label":"Doll","image":"/assets/worlds/playroom/objects/doll.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/doll-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/doll-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"table","vocabularyId":"table","label":"Table","image":"/assets/worlds/playroom/objects/table.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/table-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/table-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"teddy-bear-1","vocabularyId":"teddy-bear","label":"Teddy Bear","image":"/assets/worlds/playroom/objects/teddy-bear-1.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/teddy-bear-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/teddy-bear-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"teddy-bear-2","vocabularyId":"teddy-bear","label":"Teddy Bear","image":"/assets/worlds/playroom/objects/teddy-bear-2.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/teddy-bear-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/teddy-bear-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"toy-car","vocabularyId":"toy-car","label":"Toy Car","image":"/assets/worlds/playroom/objects/toy-car.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/toy-car-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/toy-car-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"train","vocabularyId":"train","label":"Train","image":"/assets/worlds/playroom/objects/train.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/train-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/train-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"truck","vocabularyId":"truck","label":"Truck","image":"/assets/worlds/playroom/objects/truck.png","audio":{"word":"/assets/audio/vocabulary/en/playroom/truck-word.ogg","detail":"/assets/audio/vocabulary/en/playroom/truck-spelling.ogg","detailTypeFromFilename":"spelling"}}],"emptyCompositionReferences":{"desktop":"references/worlds/playroom/empty-playroom-desktop-composition.png","mobile":"references/worlds/playroom/empty-playroom-mobile-landscape-composition.png","tablet":"references/worlds/playroom/empty-playroom-tablet-landscape-composition.png"}},"kitchen":{"thumbnail":"/assets/worlds/kitchen/kitchen-thumbnail.png","backgroundFiles":["/assets/worlds/kitchen/background/kitchen-cabinet.png","/assets/worlds/kitchen/background/kitchen-clock.png","/assets/worlds/kitchen/background/kitchen-floor.png","/assets/worlds/kitchen/background/kitchen-hood.png","/assets/worlds/kitchen/background/kitchen-rug.png","/assets/worlds/kitchen/background/kitchen-shelf.png","/assets/worlds/kitchen/background/kitchen-sink.png","/assets/worlds/kitchen/background/kitchen-stove.png","/assets/worlds/kitchen/background/kitchen-table.png","/assets/worlds/kitchen/background/kitchen-wall.png","/assets/worlds/kitchen/background/kitchen-window.png"],"objects":[{"id":"apple","vocabularyId":"apple","label":"Apple","image":"/assets/worlds/kitchen/objects/apple.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/apple-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/apple-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"banana","vocabularyId":"banana","label":"Banana","image":"/assets/worlds/kitchen/objects/banana.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/banana-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/banana-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"bowl","vocabularyId":"bowl","label":"Bowl","image":"/assets/worlds/kitchen/objects/bowl.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/bowl-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/bowl-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"cake","vocabularyId":"cake","label":"Cake","image":"/assets/worlds/kitchen/objects/cake.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/cake-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/cake-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"cup","vocabularyId":"cup","label":"Cup","image":"/assets/worlds/kitchen/objects/cup.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/cup-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/cup-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"fridge","vocabularyId":"fridge","label":"Fridge","image":"/assets/worlds/kitchen/objects/fridge.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/fridge-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/fridge-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"fruits","vocabularyId":"fruits","label":"Fruits","image":"/assets/worlds/kitchen/objects/fruits.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/fruits-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/fruits-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"milk","vocabularyId":"milk","label":"Milk","image":"/assets/worlds/kitchen/objects/milk.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/milk-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/milk-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"pancake","vocabularyId":"pancake","label":"Pancake","image":"/assets/worlds/kitchen/objects/pancake.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/pancake-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/pancake-syllables.ogg","detailTypeFromFilename":"syllables"}},{"id":"plate","vocabularyId":"plate","label":"Plate","image":"/assets/worlds/kitchen/objects/plate.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/plate-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/plate-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"pot","vocabularyId":"pot","label":"Pot","image":"/assets/worlds/kitchen/objects/pot.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/pot-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/pot-spelling.ogg","detailTypeFromFilename":"spelling"}},{"id":"vegetables","vocabularyId":"vegetables","label":"Vegetables","image":"/assets/worlds/kitchen/objects/vegetables.png","audio":{"word":"/assets/audio/vocabulary/en/kitchen/vegetables-word.ogg","detail":"/assets/audio/vocabulary/en/kitchen/vegetables-syllables.ogg","detailTypeFromFilename":"syllables"}}],"emptyCompositionReferences":{"desktop":"references/worlds/kitchen/empty-kitchen-desktop-composition.png","mobile":"references/worlds/kitchen/empty-kitchen-mobile-landscape-composition.png","tablet":"references/worlds/kitchen/empty-kitchen-tablet-landscape-composition.png"}}},"counts":{"visualFiles":85,"audioFiles":107,"objects":36,"uniqueVocabulary":34,"wordAudio":34,"detailAudio":34,"narration":36,"music":3}}
+```
+
+Reference paths:
+```text
+references/worlds/garden/empty-garden-desktop-composition.png
+references/worlds/garden/empty-garden-mobile-landscape-composition.png
+references/worlds/garden/empty-garden-tablet-landscape-composition.png
+references/worlds/garden/garden-desktop-composition.png
+references/worlds/garden/garden-mobile-landscape-composition.png
+references/worlds/garden/garden-tablet-landscape-composition.png
+references/worlds/kitchen/empty-kitchen-desktop-composition.png
+references/worlds/kitchen/empty-kitchen-mobile-landscape-composition.png
+references/worlds/kitchen/empty-kitchen-tablet-landscape-composition.png
+references/worlds/kitchen/kitchen-desktop-composition.png
+references/worlds/kitchen/kitchen-mobile-landscape-composition.png
+references/worlds/kitchen/kitchen-tablet-landscape-composition.png
+references/worlds/playroom/empty-playroom-desktop-composition.png
+references/worlds/playroom/empty-playroom-mobile-landscape-composition.png
+references/worlds/playroom/empty-playroom-tablet-landscape-composition.png
+references/worlds/playroom/playroom-desktop-composition.png
+references/worlds/playroom/playroom-mobile-landscape-composition.png
+references/worlds/playroom/playroom-tablet-landscape-composition.png
+```
